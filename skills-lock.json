@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "generated": "2026-12-21",
+  "note": "Pinned sources for every vendored skill and script in this template. Run `node _tools/sync-skills.mjs` after editing skills/.",
+  "sources": {
+    "mattpocock/skills": {
+      "url": "https://github.com/mattpocock/skills",
+      "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "license": "MIT",
+      "licenseFile": "_licenses/mattpocock-skills.LICENSE",
+      "vendored": true,
+      "skills": [
+        "code-review",
+        "codebase-design",
+        "diagnosing-bugs",
+        "domain-modeling",
+        "grill-with-docs",
+        "grilling",
+        "handoff",
+        "implement",
+        "improve-codebase-architecture",
+        "pr",
+        "prototype",
+        "retro",
+        "setup-matt-pocock-skills",
+        "tdd",
+        "to-spec",
+        "to-tickets",
+        "wayfinder",
+        "wizard",
+        "writing-for-agents"
+      ]
+    },
+    "addyosmani/agent-skills": {
+      "url": "https://github.com/addyosmani/agent-skills",
+      "commit": "6d9652ef3c1d10676d2bd61284e66c86cd3c6b41",
+      "license": "MIT",
+      "licenseFile": "_licenses/addyosmani-agent-skills.LICENSE",
+      "vendored": true,
+      "skills": [
+        "accessibility-engineering",
+        "ci-cd-and-automation",
+        "constraint-driven-development",
+        "documentation-and-adrs",
+        "doubt-driven-development",
+        "performance-optimization",
+        "planning-and-task-breakdown",
+        "security-and-hardening",
+        "shipping-and-launch"
+      ],
+      "note": "accessibility-engineering SKILL.md was minimally edited so two references to unvendored upstream add-ons point at pinned GitHub URLs instead of missing relative paths."
+    },
+    "obra/superpowers": {
+      "url": "https://github.com/obra/superpowers",
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "license": "MIT",
+      "licenseFile": "_licenses/obra-superpowers.LICENSE",
+      "vendored": true,
+      "skills": [
+        "using-git-worktrees",
+        "verification-before-completion"
+      ]
+    },
+    "cursor/plugins (pstack)": {
+      "url": "https://github.com/cursor/plugins/tree/main/pstack",
+      "commit": "6e5454d3122958dd6a90e7299668a37cf2440ec3",
+      "license": "MIT",
+      "licenseFile": "_licenses/cursor-pstack.LICENSE",
+      "vendored": true,
+      "skills": [
+        "benchmark-checklist",
+        "blast-radius",
+        "correct",
+        "create-verification-skill",
+        "maintain-verification-skill"
+      ],
+      "principles": [
+        "boundary-discipline",
+        "build-the-lever",
+        "encode-lessons-in-structure",
+        "explain-the-number",
+        "fix-root-causes",
+        "foundational-thinking",
+        "guard-the-context-window",
+        "laziness-protocol",
+        "make-operations-idempotent",
+        "never-block-on-the-human",
+        "prove-it-works",
+        "sequence-verifiable-units",
+        "subtract-before-you-add",
+        "test-behavior-not-implementation",
+        "type-system-discipline"
+      ],
+      "note": "Principles are stored once as reference files in _shared/principles/ (not as skills). explain-the-number.md link was adjusted to the vendored benchmark-checklist path."
+    },
+    "cathrynlavery/diagram-design": {
+      "url": "https://github.com/cathrynlavery/diagram-design",
+      "commit": "95425ddeaa260935288e498ac36f1a8a7cbd90e6",
+      "license": "MIT",
+      "licenseFile": "_licenses/diagram-design.LICENSE",
+      "vendored": true,
+      "skills": [
+        "diagram-design"
+      ]
+    },
+    "RinDig/icm-architect": {
+      "url": "https://github.com/RinDig/icm-architect",
+      "commit": "8bc2f5610d3843b3ffa31a142effe6b6337fef3c",
+      "license": "MIT",
+      "licenseFile": "_licenses/icm-architect.LICENSE",
+      "vendored": false,
+      "files": [
+        "_tools/links.py"
+      ],
+      "note": "ICM templates in _templates/ and stage contract shape are adapted from this skill; links.py is copied and SKIP includes skills/."
+    },
+    "Graphify-Labs/graphify": {
+      "url": "https://github.com/Graphify-Labs/graphify",
+      "branch": "v8",
+      "license": "Apache-2.0",
+      "vendored": false,
+      "install": "uv tool install graphifyy && graphify install --platform opencode --project",
+      "note": "CLI tool, not vendored. Its skill is installed into the target repo by `graphify install --platform <agent> --project`."
+    }
+  }
+}

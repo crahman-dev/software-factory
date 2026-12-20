@@ -1,0 +1,12 @@
+# Local tooling
+node_modules/
+__pycache__/
+*.log
+.DS_Store
+Thumbs.db
+
+# Graphify output written at repo root by accident; the scan keeps its copy in _shared/repo-scan/graph/
+graphify-out/
+
+# Incremental graph cache (large, rebuilt on demand)
+_shared/repo-scan/graph/cache/
