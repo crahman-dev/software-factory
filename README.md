@@ -17,6 +17,7 @@ Gate 0 repo-scan ──▶ 01_define ──▶ 02_plan ──▶ 03_build ──
 - **Five stages with contracts.** Each stage folder has a `CONTEXT.md` with exact inputs, process, outputs and a check. `check.md` is the verdict: first line `pass` or `fail: <why>`.
 - **Human gates only where they matter.** You approve the spec (`01_define`) and the review (`04_review`). `02_plan`, `03_build` and `05_ship` auto-continue when a machine check passes.
 - **Curated, pinned skills.** 36 skills + 15 principles vendored with attribution, mapped to stages — no duplicate TDD/review packs, no unbounded skill pile.
+- **Two read-only subagents.** `agents/reviewer.md` is the independent `04_review` reviewer; `agents/scout.md` answers focused codebase questions without filling the main context. The same sync command mirrors them into the OpenCode, Claude Code and Codex agent folders.
 - **Evidence-based "done".** Tests prove the test; the real surface proves the product. A generated `verify-<app>` skill drives the app like a user and captures proof.
 - **Self-hardening.** `05_ship` retro runs `correct`: a repeated mistake becomes an architecture fix, type, lint/CI check or test — docs last.
 
@@ -42,7 +43,7 @@ cd software-factory
 ### Then, once per project
 
 ```bash
-# 1. Make skills discoverable by your agents (links into .agents/skills + .claude/skills; --copy if links fail)
+# 1. Make skills and subagents discoverable (links/copies into .agents/skills, .claude/skills, .opencode/agents, .claude/agents, .codex/)
 node _tools/sync-skills.mjs
 
 # 2. Prerequisites for Gate 0 (Python 3.11.5–3.14 + uv; Node for the sync script)
@@ -133,8 +134,9 @@ software-factory/
 │  ├─ links.py                   # check every link and contract input path resolves
 │  ├─ status.py                  # status from disk
 │  ├─ check_plan.py              # machine check for 02_plan tickets
-│  └─ sync-skills.mjs            # mirror skills/ into .agents/skills + .claude/skills
+│  └─ sync-skills.mjs             # mirror skills/ + agents/ into platform agent folders
 ├─ skills/                       # 36 curated vendored skills (see docs/skills.md)
+├─ agents/                       # subagent definitions: reviewer.md, scout.md (see agents/README.md)
 ├─ docs/
 │  ├─ how-it-works.md            # method, layers, gates, design decisions
 │  ├─ runbook.md                 # commands and prompts step by step
@@ -172,7 +174,7 @@ Run from the repo root:
 
 | Command | What it does |
 |---|---|
-| `node _tools/sync-skills.mjs` | Link `skills/*` into `.agents/skills` and `.claude/skills` (`--copy`, `--force`, `--at <dir>`) |
+| `node _tools/sync-skills.mjs` | Mirror `skills/` into `.agents/skills` + `.claude/skills` and `agents/` into `.opencode/agents`, `.claude/agents`, `.codex/` (`--copy`, `--force`, `--at <dir>`) |
 | `python -I _tools/links.py` | Validate every markdown link and contract input path resolves |
 | `python -I _tools/status.py` | Show Gate 0 and stage status from `output/` + `check.md` |
 | `python -I _tools/check_plan.py` | Machine check for `02_plan`: tickets cover all ACs, fields present, no blocking cycles |

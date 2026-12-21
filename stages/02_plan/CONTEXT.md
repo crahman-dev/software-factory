@@ -19,7 +19,7 @@ Do NOT load: the whole graph report, other stages' outputs, the whole repo, all 
 
 ## Process
 1. **Gate check:** read `../01_define/output/check.md`. Its first line must be `pass`. If not, stop and report the gate that has not passed.
-2. **Understand impact from the scan:** read `SCAN.md`, open `diagrams/dependency.html`, and run targeted graph queries for the areas named in the spec. Do not crawl files the graph can answer.
+2. **Understand impact from the scan:** read `SCAN.md`, open `diagrams/dependency.html`, and run targeted graph queries for the areas named in the spec. Do not crawl files the graph can answer. For a file-level question the graph cannot answer, dispatch the `scout` subagent (`../../agents/scout.md`).
 3. **Cut tickets:** load `to-tickets` (and `planning-and-task-breakdown`). For work larger than one session, use `wayfinder`; when interfaces, types or module seams need designing, use `codebase-design`. Write `output/tickets.md` from `../../_templates/ticket.md`:
    - one vertical slice per ticket, small enough to verify on its own
    - every ticket: `Covers:` acceptance criteria, `Blocked by:`, `Scope:`, `Verify step:` (an exact command, test, or `verify-<app>` flow), `Done when:` (observable result)

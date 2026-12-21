@@ -21,7 +21,7 @@ Do NOT load: the builder's reasoning or session history, other stages' outputs, 
 
 ## Process
 1. **Gate check:** read `../03_build/output/check.md`. First line must be `pass`; else stop and report.
-2. **Independence:** run the review in a fresh context (a new subagent/session that did not write the code). Prefer a different model family for the reviewer when `setup/models.md` configures one. The builder never reviews its own diff as the sole reviewer.
+2. **Independence:** dispatch the `reviewer` subagent (`../../agents/reviewer.md`) in a fresh context; on Codex, spawn a subagent with the reviewer role or run the review in a separate session. Prefer a different model family for the reviewer when `setup/models.md` configures one. The builder never reviews its own diff as the sole reviewer.
 3. **Review the range:** inspect `git diff <base>...HEAD` and the commits. Load:
    - `code-review` — two axes, **Standards** (repo conventions + smell baseline) and **Spec** (faithful implementation of `../01_define/output/spec.md`), as parallel subagents where supported
    - `security-and-hardening` — when the change touches input, auth, data storage, file upload, or external calls

@@ -12,6 +12,7 @@ A folder-driven software factory: one pipeline that turns a request into reviewe
 | `_templates/` | blank starters: new work is a copy, not a blank page |
 | `_tools/` | scripts: `links.py`, `status.py`, `sync-skills.mjs` |
 | `skills/` | curated skills, mirrored to agent folders by `_tools/sync-skills.mjs` |
+| `agents/` | subagent definitions (`reviewer`, `scout`), mirrored to platform agent folders by `_tools/sync-skills.mjs` |
 | `stages/` | the pipeline, in execution order |
 | `docs/` | guides: how it works, runbook, skills, customizing |
 
@@ -30,7 +31,7 @@ A folder-driven software factory: one pipeline that turns a request into reviewe
 
 ## The rules
 
-- First time in a fresh checkout (no `.agents/skills/`): run `node _tools/sync-skills.mjs` so agents can discover the vendored skills.
+- Fresh checkout, or after editing `skills/` or `agents/`: run `node _tools/sync-skills.mjs` so agents discover the mirrored skills and subagents. Edit the sources, never the mirrors.
 - Nothing moves on until the last stage's check passes.
 - Load only what the current contract lists under Inputs; respect its `Do NOT load`.
 - Auto-run: when a machine check writes `pass`, continue to the next stage without asking.

@@ -1,6 +1,6 @@
 # Skills — what is vendored, why, and where it is used
 
-All skills are pinned in `skills-lock.json`; licenses are in `_licenses/`. Vendoring means the template travels with its skills. Run `node _tools/sync-skills.mjs` after pulling changes so agents discover them in `.agents/skills/` and `.claude/skills/`.
+All skills are pinned in `skills-lock.json`; licenses are in `_licenses/`. Vendoring means the template travels with its skills. Run `node _tools/sync-skills.mjs` after pulling changes so agents discover them in `.agents/skills/` and `.claude/skills/`. The same command mirrors the subagents in `agents/` (`reviewer`, `scout`) — see [agents/README.md](../agents/README.md).
 
 ## mattpocock/skills — primary (19 skills)
 

@@ -10,3 +10,11 @@ graphify-out/
 
 # Incremental graph cache (large, rebuilt on demand)
 _shared/repo-scan/graph/cache/
+
+# Generated agent mirrors — rebuild with `node _tools/sync-skills.mjs`
+.agents/skills/
+.claude/skills/
+.opencode/agents/
+.claude/agents/
+.codex/agents/
+.codex/config.toml
