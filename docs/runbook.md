@@ -7,7 +7,7 @@ Everything marked **Agent** is typed as a normal prompt in OpenCode, Claude Code
 **Shell**
 
 ```bash
-node _tools/sync-skills.mjs            # link skills/ into .agents/skills + .claude/skills
+node _tools/sync-skills.mjs            # link skills/ + project-skills/ into .agents/skills + .claude/skills (and mirror agents/)
 python -I _tools/links.py              # validate links and contract inputs
 uv tool install graphifyy              # graphify CLI (Python 3.11.5–3.14; uv manages it)
 graphify install --platform opencode --project

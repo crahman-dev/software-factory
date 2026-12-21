@@ -31,7 +31,7 @@ try:
 except Exception:
     pass
 
-SKIP = {"node_modules", "_archive", "_templates", "raw", "skills"}
+SKIP = {"node_modules", "_archive", "_templates", "raw", "skills", "project-skills"}
 LINK = re.compile(r"\[[^\]]*\]\((<[^>]+>|[^)\s]+)\)")
 TICK = re.compile(r"`([^`\s]+)`")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")

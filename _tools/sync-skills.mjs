@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Mirror vendored skills from skills/<name>/ and subagents from agents/*.md
-// into agent-native discovery folders.
+// Mirror skills from skills/<name>/ (vendored) and project-skills/<name>/ (project-specific)
+// plus subagents from agents/*.md into agent-native discovery folders.
 //
 // Usage (from anywhere):
 //   node _tools/sync-skills.mjs                 # link skills into .agents/skills + .claude/skills; copy agents into .opencode/agents, .claude/agents, .codex/
@@ -9,7 +9,8 @@
 //   node _tools/sync-skills.mjs --at <dir>      # place agent folders in another root (e.g. parent repo when the factory is in a subfolder)
 //   node _tools/sync-skills.mjs --target <rel>  # add a custom relative target root for skills (repeatable)
 //
-// Only directories under skills/ that contain a SKILL.md are mirrored.
+// Only directories that contain a SKILL.md are mirrored.
+// A project skill with the same name as a vendored skill overrides the vendored one.
 // Agents are always copied (small files, platform-specific frontmatter).
 
 import fs from "node:fs";
@@ -40,20 +41,31 @@ for (let i = 0; i < args.length; i++) {
 }
 if (!targets.length) targets.push(".agents/skills", ".claude/skills");
 
-const skillsDir = path.join(root, "skills");
-if (!fs.existsSync(skillsDir)) {
-  console.error(`No skills/ folder at ${skillsDir}`);
-  process.exit(1);
+function readSkillDir(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && fs.existsSync(path.join(dir, e.name, "SKILL.md")))
+    .map((e) => e.name)
+    .sort();
 }
 
-const skills = fs
-  .readdirSync(skillsDir, { withFileTypes: true })
-  .filter((e) => e.isDirectory() && fs.existsSync(path.join(skillsDir, e.name, "SKILL.md")))
-  .map((e) => e.name)
-  .sort();
+const vendoredDir = path.join(root, "skills");
+const projectDir = path.join(root, "project-skills");
+const vendored = readSkillDir(vendoredDir);
+const project = readSkillDir(projectDir);
+
+// Project skills win over vendored skills with the same name.
+const skillSources = new Map();
+for (const name of vendored) skillSources.set(name, path.join(vendoredDir, name));
+for (const name of project) {
+  if (skillSources.has(name)) console.warn(`project-skills/${name} overrides skills/${name}`);
+  skillSources.set(name, path.join(projectDir, name));
+}
+const skills = [...skillSources.keys()].sort();
 
 if (!skills.length) {
-  console.error("No skill folders with SKILL.md found under skills/");
+  console.error("No skill folders with SKILL.md found under skills/ or project-skills/");
   process.exit(1);
 }
 
@@ -73,7 +85,7 @@ for (const rel of targets) {
   const destRoot = path.resolve(at, rel);
   fs.mkdirSync(destRoot, { recursive: true });
   for (const name of skills) {
-    const src = path.join(skillsDir, name);
+    const src = skillSources.get(name);
     const dest = path.join(destRoot, name);
 
     if (fs.existsSync(dest) || isLink(dest)) {
@@ -104,7 +116,10 @@ for (const rel of targets) {
       }
     }
   }
-  console.log(`synced ${skills.length} skill(s) -> ${path.relative(at, destRoot) || "."}`);
+  const parts = [];
+  if (vendored.length) parts.push(`${vendored.length} vendored`);
+  if (project.length) parts.push(`${project.length} project`);
+  console.log(`synced ${skills.length} skill(s) (${parts.join(", ")}) -> ${path.relative(at, destRoot) || "."}`);
 }
 
 console.log(`done: ${linked} linked, ${copied} copied, ${skipped} skipped (${skills.length} source skill(s))`);

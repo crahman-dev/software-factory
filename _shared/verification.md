@@ -25,7 +25,7 @@ At setup, run `create-verification-skill` once. It interviews the repo (not the 
 - **Cleanup** — tear down only what the run started.
 - **Feature map** — top 3–5 user-facing features with how to reach, drive and prove each.
 
-Location: the generated skill belongs in `skills/verify-<app>/` (adapt the path from the skill's default `.cursor/skills/`), then run `node _tools/sync-skills.mjs` so every agent sees it. Keep the map honest with `maintain-verification-skill` when features change.
+Location: the generated skill belongs in `project-skills/verify-<app>/` (adapt the path from the skill's default `.cursor/skills/`), then run `node _tools/sync-skills.mjs` so every agent sees it. Keep the map honest with `maintain-verification-skill` when features change.
 
 ## Evidence rules
 

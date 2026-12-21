@@ -38,7 +38,8 @@ Each stage's own `CONTEXT.md` holds its inputs, process, outputs and check.
 | Verification | `_shared/verification.md` | proof rules and the generated `verify-<app>` skill |
 | Principles | `_shared/principles.md` | one-line rules, full files in `_shared/principles/` |
 | Repo scan | `_shared/repo-scan/SCAN.md` | graph + diagrams + how the repo works |
-| Skills | `skills/` | curated skills, mirrored by `_tools/sync-skills.mjs` |
+| Skills | `skills/` | curated vendored skills, mirrored by `_tools/sync-skills.mjs` |
+| Project skills | `project-skills/` | your own project-specific skills (start from `_templates/SKILL.md`), mirrored the same way |
 | ADRs | `_shared/adr/` | durable architecture decisions |
 
 Factory (stable, every run): `_shared/`. Product (new each run): each stage's `output/`.

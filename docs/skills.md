@@ -73,6 +73,10 @@ Source: https://github.com/cursor/plugins/tree/main/pstack @ `6e5454d3122958dd6a
 
 Source: https://github.com/cathrynlavery/diagram-design @ `95425ddeaa260935288e498ac36f1a8a7cbd90e6` (MIT). 54 diagram types, self-contained HTML+SVG, validation scripts `self_check.py` and `verify_geometry.py`. Used by Gate 0 and diagram refreshes.
 
+## project-skills/ — your own, not vendored
+
+Project-specific skills live in `project-skills/<name>/SKILL.md`; start from `_templates/SKILL.md`. They are not pinned, locked or listed here. `node _tools/sync-skills.mjs` mirrors them alongside the vendored skills; a project skill with the same name overrides the vendored one. Details: [project-skills/README.md](../project-skills/README.md).
+
 ## Not vendored
 
 | Tool / skill | Why not | How to use |

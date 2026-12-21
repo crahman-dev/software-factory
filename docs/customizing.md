@@ -29,6 +29,16 @@ Human gates are written in the stage's `## Check` and summary line, and in `AGEN
 
 ## Add or replace a skill
 
+### Project-specific skill (yours)
+
+1. Copy `_templates/SKILL.md` to `project-skills/<name>/SKILL.md` and fill in `name`, `description` (when to use it) and the instructions. Put supporting files in the same folder.
+2. `node _tools/sync-skills.mjs`
+3. Either rely on the `description` for auto-discovery, or name the skill in the stage's `CONTEXT.md` Process where it must be used.
+
+No lock file, notice or license entry is needed — it is your project's own content. A project skill with the same name as a vendored one overrides it.
+
+### Vendored skill (from upstream)
+
 1. Put the skill folder in `skills/<name>/` with a `SKILL.md` (`name` and `description` in frontmatter, per the Agent Skills spec).
 2. Record source repo, commit, license and stage in `skills-lock.json`, `THIRD_PARTY_NOTICES.md`, `_licenses/`, and `docs/skills.md`.
 3. `node _tools/sync-skills.mjs`
@@ -53,7 +63,7 @@ Optional CI for committed diagrams (from diagram-design's README): copy their Gi
 
 ## Wire an optional verification skill
 
-After Gate 0, run `create-verification-skill`. It writes to `.cursor/skills/verify-<app>/` by default; move it to `skills/verify-<app>/` so `sync-skills.mjs` mirrors it to every agent, and mention it in `_shared/verification.md` and `03_build/CONTEXT.md`.
+After Gate 0, run `create-verification-skill`. It writes to `.cursor/skills/verify-<app>/` by default; move it to `project-skills/verify-<app>/` so `sync-skills.mjs` mirrors it to every agent, and mention it in `_shared/verification.md` and `03_build/CONTEXT.md`.
 
 ## Make it yours
 
