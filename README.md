@@ -2,6 +2,8 @@
 
 A folder-driven **software factory** built on **Interpretable Context Methodology (ICM)**. Folders are the workflow; markdown files are the contracts; one agent reads the right files at the right moment. There is no orchestration framework, no hidden runtime state — every routing decision and gate is a file you can read and edit.
 
+**See it live:** open [`docs/factory-map.html`](docs/factory-map.html) in a browser — an interactive map of the pipeline, folder layers, skills &amp; subagents, and run steps (no server, works offline).
+
 ```text
 Gate 0 repo-scan ──▶ 01_define ──▶ 02_plan ──▶ 03_build ──▶ 04_review ──▶ 05_ship
  (once per repo)      HUMAN gate   machine     machine      machine +      machine
@@ -10,6 +12,8 @@ Gate 0 repo-scan ──▶ 01_define ──▶ 02_plan ──▶ 03_build ──
                                     └─ auto ─────┘
                                        continue on check.md = pass
 ```
+
+> **Interactive map:** open [docs/factory-map.html](docs/factory-map.html) in a browser — clickable stages with their contracts, folder layers, the skill/agent sync map, and the run steps. Self-contained (no network needed); works in light and dark mode.
 
 ## What you get
 
@@ -143,7 +147,8 @@ software-factory/
 │  ├─ how-it-works.md            # method, layers, gates, design decisions
 │  ├─ runbook.md                 # commands and prompts step by step
 │  ├─ skills.md                  # every skill, source, stage, why
-│  └─ customizing.md             # adapt stages, skills, gates
+│  ├─ customizing.md             # adapt stages, skills, gates
+│  └─ factory-map.html           # interactive visual map of the whole factory (open in a browser)
 ├─ stages/
 │  ├─ 01_define/  CONTEXT.md  references/  output/
 │  ├─ 02_plan/    CONTEXT.md  references/  output/

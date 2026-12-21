@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Software Factory — Interactive Map</title>
+<style>
+  :root {
+    --paper: #f3f0e8;
+    --paper-2: #fbfaf6;
+    --ink: #1c2430;
+    --muted: #5d6777;
+    --line: #d8d2c4;
+    --line-2: #e7e2d6;
+    --coral: #c24a2b;
+    --coral-soft: #f7e3db;
+    --machine: #0e766e;
+    --machine-soft: #ddf0ed;
+    --human: #a15c07;
+    --human-soft: #fbeed7;
+    --blue: #2b5d8a;
+    --blue-soft: #e2ecf6;
+    --shadow: 0 1px 2px rgba(24, 28, 36, .05), 0 14px 34px -20px rgba(24, 28, 36, .35);
+    --mono: "Cascadia Code", "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --grid: rgba(28, 36, 48, .045);
+  }
+  [data-theme="dark"] {
+    --paper: #0f141b;
+    --paper-2: #161d27;
+    --ink: #ece7db;
+    --muted: #97a2b3;
+    --line: #2b3543;
+    --line-2: #1f2732;
+    --coral: #f28362;
+    --coral-soft: #3a2019;
+    --machine: #52cdbf;
+    --machine-soft: #102e2c;
+    --human: #e9aa4c;
+    --human-soft: #33260f;
+    --blue: #84b7e4;
+    --blue-soft: #16283a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 18px 44px -22px rgba(0, 0, 0, .8);
+    --grid: rgba(236, 231, 219, .035);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; max-width: 100%; }
+  .sync-map > *, .sync-col, .detail-grid > *, .two-col > *, .folder-row > * { min-width: 0; }
+  body {
+    font-family: var(--sans);
+    color: var(--ink);
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 34px 34px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, .mono { font-family: var(--mono); font-size: .86em; }
+  .stage-folder, .chip, .folder-row .p, .path { overflow-wrap: anywhere; }
+  code {
+    background: var(--line-2);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: .08em .38em;
+    word-break: break-word;
+  }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; margin: 0; }
+  button { font: inherit; color: inherit; }
+
+  .wrap { max-width: 1220px; margin: 0 auto; padding: 30px 22px 70px; }
+
+  /* ── header ─────────────────────────────── */
+  .top { display: flex; gap: 20px; align-items: flex-start; justify-content: space-between; padding: 6px 0 22px; }
+  .eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--coral); font-weight: 650; margin-bottom: 8px; }
+  h1 { font-size: clamp(34px, 5vw, 54px); line-height: 1.02; }
+  .lede { max-width: 620px; color: var(--muted); font-size: 16px; margin: 12px 0 0; }
+  .theme-btn {
+    flex: none; border: 1px solid var(--line); background: var(--paper-2); border-radius: 999px;
+    padding: 8px 14px; font-size: 13px; cursor: pointer; box-shadow: var(--shadow);
+  }
+  .theme-btn:hover { border-color: var(--ink); }
+
+  /* ── tabs ───────────────────────────────── */
+  .tabs {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--line); margin-bottom: 24px; padding-bottom: 0;
+  }
+  .tab {
+    appearance: none; border: 0; background: none; cursor: pointer;
+    padding: 10px 14px 11px; font-size: 14px; font-weight: 600; color: var(--muted);
+    border-bottom: 2px solid transparent; margin-bottom: -1px; border-radius: 8px 8px 0 0;
+  }
+  .tab:hover { color: var(--ink); background: var(--line-2); }
+  .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--coral); }
+  .tab:focus-visible, .stage:focus-visible, .theme-btn:focus-visible, .copy:focus-visible {
+    outline: 2px solid var(--coral); outline-offset: 2px;
+  }
+  .panel[hidden] { display: none; }
+
+  /* ── pipeline strip ─────────────────────── */
+  .flow {
+    display: flex; align-items: stretch; gap: 0;
+    overflow-x: auto; padding: 4px 4px 14px; scrollbar-width: thin;
+  }
+  .conn {
+    flex: 0 0 30px; display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 18px; user-select: none;
+  }
+  .stage {
+    flex: 1 0 168px; max-width: 230px; text-align: left; cursor: pointer;
+    display: flex; flex-direction: column; gap: 8px;
+    background: var(--paper-2); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 14px 13px; box-shadow: var(--shadow);
+    transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+    min-height: 150px;
+  }
+  .stage:hover { transform: translateY(-2px); border-color: var(--muted); }
+  .stage.gate0 { border-style: dashed; border-width: 1.5px; }
+  .stage[aria-pressed="true"] {
+    border-color: var(--coral); border-style: solid;
+    box-shadow: 0 0 0 2px var(--coral), var(--shadow);
+    transform: translateY(-3px);
+  }
+  .stage-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .num {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--muted);
+    text-transform: uppercase;
+  }
+  .stage-name { font-family: var(--serif); font-size: 19px; font-weight: 600; line-height: 1.15; }
+  .stage-job { font-size: 12.5px; color: var(--muted); line-height: 1.4; flex: 1; }
+  .stage-folder { font-family: var(--mono); font-size: 10.5px; color: var(--muted); opacity: .85; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    border-radius: 999px; padding: 3px 8px; white-space: nowrap;
+  }
+  .pill.machine { background: var(--machine-soft); color: var(--machine); }
+  .pill.human { background: var(--human-soft); color: var(--human); }
+  .pill.both {
+    background: linear-gradient(90deg, var(--machine), var(--human));
+    color: #fff; padding: 3px 9px;
+  }
+  [data-theme="dark"] .pill.both { color: #0f141b; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .85; }
+  .pill.both::before { background: #fff; }
+  [data-theme="dark"] .pill.both::before { background: #0f141b; }
+
+  .hint { font-size: 12.5px; color: var(--muted); margin: 2px 2px 16px; }
+  kbd {
+    font-family: var(--mono); font-size: 11px; border: 1px solid var(--line);
+    border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px; background: var(--paper-2);
+  }
+
+  /* ── stage detail ───────────────────────── */
+  .detail {
+    background: var(--paper-2); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 26px 26px 24px;
+  }
+  .detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 6px; }
+  .detail-head h2 { font-size: clamp(22px, 3vw, 30px); }
+  .detail-head .path { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+  .detail-job { font-size: 16px; margin: 8px 0 14px; max-width: 820px; }
+  .gate-note {
+    border-left: 3px solid var(--coral); background: var(--coral-soft);
+    padding: 10px 14px; border-radius: 0 10px 10px 0; font-size: 14px; margin-bottom: 22px;
+  }
+  .detail-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 30px; }
+  .detail h3 {
+    font-family: var(--sans); font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted); font-weight: 700; margin: 0 0 10px;
+  }
+  .detail-side h3:not(:first-child) { margin-top: 20px; }
+  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 9px; }
+  ol.steps li {
+    counter-increment: s; position: relative; padding-left: 32px; font-size: 14px; line-height: 1.45;
+  }
+  ol.steps li::before {
+    content: counter(s); position: absolute; left: 0; top: 0;
+    width: 21px; height: 21px; border-radius: 50%;
+    background: var(--line-2); border: 1px solid var(--line);
+    font-family: var(--mono); font-size: 11px; display: flex; align-items: center; justify-content: center;
+    color: var(--muted);
+  }
+  ul.plain { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  ul.plain li { padding-left: 14px; position: relative; color: var(--ink); }
+  ul.plain li::before { content: ""; position: absolute; left: 0; top: .58em; width: 5px; height: 5px; border-radius: 50%; background: var(--coral); opacity: .8; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font-family: var(--mono); font-size: 11.5px; padding: 4px 8px; border-radius: 7px;
+    background: var(--blue-soft); color: var(--blue); border: 1px solid transparent;
+  }
+  .chip.out { background: var(--machine-soft); color: var(--machine); }
+  .agent-line { font-size: 13.5px; color: var(--ink); }
+  .agent-line strong { font-family: var(--mono); font-size: 12.5px; }
+
+  .verdict {
+    margin-top: 18px; display: grid; grid-template-columns: 100px 1fr; gap: 16px;
+    background: var(--paper-2); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px;
+    align-items: start;
+  }
+  .verdict .tag { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--coral); padding-top: 3px; }
+  .verdict p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .verdict p + p { margin-top: 6px; }
+
+  /* ── generic cards / grids ──────────────── */
+  .section-title { font-size: 22px; margin: 4px 0 6px; }
+  .section-sub { color: var(--muted); font-size: 14px; margin: 0 0 18px; max-width: 760px; }
+  .card {
+    background: var(--paper-2); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: var(--shadow); padding: 18px 18px 16px;
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+  /* layers */
+  .layer {
+    display: grid; grid-template-columns: 44px 1fr; gap: 14px;
+    background: var(--paper-2); border: 1px solid var(--line); border-radius: 14px;
+    padding: 15px 16px; box-shadow: var(--shadow);
+  }
+  .layer + .conn-down { height: 18px; display: flex; justify-content: center; align-items: center; color: var(--muted); }
+  .layer-num {
+    width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 15px; font-weight: 700;
+    background: var(--coral-soft); color: var(--coral);
+  }
+  .layer h4 { margin: 0 0 3px; font-family: var(--mono); font-size: 13px; font-weight: 600; }
+  .layer p { margin: 0; font-size: 13px; color: var(--muted); }
+  .layer .role { font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+  .layer.fork { border-left: 3px solid var(--blue); }
+  .layer.fork .layer-num { background: var(--blue-soft); color: var(--blue); }
+  .folder-group + .folder-group { margin-top: 16px; }
+  .folder-group h4 {
+    margin: 0 0 8px; font-family: var(--sans); font-size: 11px; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .folder-list { display: flex; flex-direction: column; gap: 7px; }
+  .folder-row { display: grid; grid-template-columns: minmax(150px, 1.1fr) 1.6fr; gap: 12px; font-size: 13px; align-items: baseline; }
+  .folder-row .p { font-family: var(--mono); font-size: 12px; color: var(--ink); }
+  .folder-row .d { color: var(--muted); }
+
+  /* sync map */
+  .sync-map { display: grid; grid-template-columns: 1fr auto 1.1fr; align-items: center; gap: 0 10px; }
+  .sync-col { display: flex; flex-direction: column; gap: 14px; }
+  .sync-mid { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+  .sync-mid .arrow { font-size: 26px; color: var(--coral); line-height: 1; }
+  .sync-mid .cmd { font-family: var(--mono); font-size: 11px; padding: 9px 12px; border-radius: 9px; background: var(--coral); color: #fff; white-space: nowrap; line-height: 1.35; }
+  [data-theme="dark"] .sync-mid .cmd { color: #141a22; }
+  .src { border-left: 3px solid var(--blue); }
+  .dst { border-left: 3px solid var(--machine); }
+  .src h4, .dst h4 { margin: 0 0 4px; font-family: var(--mono); font-size: 13px; font-weight: 600; }
+  .src p, .dst p { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .src .count, .dst .count { float: right; font-family: var(--mono); font-size: 11px; color: var(--blue); }
+  .dst .count { color: var(--machine); }
+  .sync-note { margin-top: 18px; font-size: 12.5px; color: var(--muted); }
+  .strip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .tag-chip { font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper-2); color: var(--muted); }
+  .tag-chip strong { color: var(--ink); font-weight: 600; }
+
+  /* run it */
+  .step { display: grid; grid-template-columns: 38px 1fr; gap: 14px; }
+  .step + .step { margin-top: 18px; }
+  .step-n {
+    width: 32px; height: 32px; border-radius: 50%; background: var(--coral); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 13px; font-weight: 700;
+  }
+  [data-theme="dark"] .step-n { color: #141a22; }
+  .step h4 { margin: 4px 0 4px; font-size: 15px; font-family: var(--sans); }
+  .step p { margin: 0 0 8px; font-size: 13.5px; color: var(--muted); }
+  .cmdline { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .cmdline code { flex: 1; padding: 8px 11px; background: var(--ink); color: var(--paper-2); border: 0; font-size: 12px; border-radius: 9px; overflow-x: auto; white-space: nowrap; }
+  [data-theme="dark"] .cmdline code { background: #0a0e13; color: #e7e1d4; border: 1px solid var(--line); }
+  .copy { border: 1px solid var(--line); background: var(--paper-2); border-radius: 8px; padding: 6px 10px; font-size: 11.5px; cursor: pointer; flex: none; }
+  .copy:hover { border-color: var(--ink); }
+
+  table.gates { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.gates th {
+    text-align: left; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+    padding: 0 10px 8px 0; border-bottom: 1px solid var(--line); font-weight: 700;
+  }
+  table.gates td { padding: 10px 10px 10px 0; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+  table.gates tr:last-child td { border-bottom: 0; }
+  table.gates td:first-child { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+  table.gates td:last-child { color: var(--muted); }
+
+  .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 20px; }
+  .rule { background: var(--paper-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 12px; }
+  .rule .n { font-family: var(--mono); font-size: 11px; color: var(--coral); font-weight: 700; }
+  .rule p { margin: 5px 0 0; font-size: 13px; color: var(--muted); }
+  .rule p strong { color: var(--ink); font-weight: 600; }
+
+  footer { margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; justify-content: space-between; }
+  footer a { color: var(--ink); }
+
+  @media (max-width: 900px) {
+    .three-col { grid-template-columns: 1fr; }
+    .rules { grid-template-columns: 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .detail-grid { grid-template-columns: 1fr; gap: 24px; }
+    .sync-map { grid-template-columns: 1fr; gap: 14px; }
+    .sync-mid { flex-direction: row; justify-content: center; }
+    .sync-mid .arrow { transform: rotate(90deg); }
+    .sync-mid .arrow.left { display: none; }
+    .sync-mid .cmd { white-space: normal; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 18px 14px 50px; }
+    .top { flex-direction: column; }
+    .detail { padding: 18px 16px; }
+    .verdict { grid-template-columns: 1fr; gap: 6px; }
+    .folder-row { grid-template-columns: 1fr; gap: 2px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="eyebrow">ICM · folder-driven software factory</div>
+      <h1>Software Factory</h1>
+      <p class="lede">Folders are the workflow. Markdown files are the contracts. No framework, no runtime — every stage, rule and gate is a file you can open and edit.</p>
+    </div>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle color theme">Dark mode</button>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Factory views">
+    <button class="tab" role="tab" aria-selected="true" data-tab="pipeline">Pipeline</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="layers">Folder layers</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="skills">Skills &amp; agents</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="run">How to run it</button>
+  </nav>
+
+  <!-- ── PIPELINE ─────────────────────────── -->
+  <section class="panel" id="tab-pipeline" role="tabpanel">
+    <div class="flow" id="flow" aria-label="Pipeline stages"></div>
+    <p class="hint">Click a step to inspect its contract · <kbd>←</kbd> <kbd>→</kbd> move selection</p>
+    <div class="detail" id="detail" aria-live="polite"></div>
+    <div class="verdict">
+      <div class="tag">The rule on disk</div>
+      <div>
+        <p><strong>Every stage ends at <code>check.md</code>.</strong> Its first line is exactly <code>pass</code> or <code>fail: &lt;why&gt;</code>. Status is whatever exists on disk — no status tracker to maintain.</p>
+        <p><code>fail</code> stops the pipeline in that stage: fix the output in place and re-check. A machine check writing <code>pass</code> auto-continues to the next stage. At the two human gates the agent waits for a person's explicit approval before writing <code>pass</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── LAYERS ───────────────────────────── -->
+  <section class="panel" id="tab-layers" role="tabpanel" hidden>
+    <h2 class="section-title">How an agent reads this repo</h2>
+    <p class="section-sub">Five layers, from the 40-line router down to this run's artifacts. An agent loads only what the current contract lists under <em>Inputs</em> — nothing more.</p>
+    <div class="two-col">
+      <div>
+        <div class="layer">
+          <div class="layer-num">0</div>
+          <div>
+            <div class="role">Entry · router</div>
+            <h4>AGENTS.md <span style="color:var(--muted);font-weight:400">(+ CLAUDE.md → @AGENTS.md)</span></h4>
+            <p>Where am I? What lives where? What do I do for task X? Under ~60 lines, routes and never carries content.</p>
+          </div>
+        </div>
+        <div class="conn-down">↓</div>
+        <div class="layer">
+          <div class="layer-num">1</div>
+          <div>
+            <div class="role">Pipeline map</div>
+            <h4>CONTEXT.md</h4>
+            <p>The pipeline, task routing and the shared-resource index. Where do I go next?</p>
+          </div>
+        </div>
+        <div class="conn-down">↓</div>
+        <div class="layer">
+          <div class="layer-num">2</div>
+          <div>
+            <div class="role">Stage contract</div>
+            <h4>stages/NN_*/CONTEXT.md</h4>
+            <p>This stage's one job, exact Inputs, Process, Outputs and Check — plus a <code>Do NOT load</code> line to protect context.</p>
+          </div>
+        </div>
+        <div class="conn-down">↓</div>
+        <div class="layer fork">
+          <div class="layer-num">3</div>
+          <div>
+            <div class="role">The factory · stable</div>
+            <h4>_shared/ · _templates/ · skills/ · project-skills/ · agents/</h4>
+            <p>Rules, principles, ADRs, the repo scan, blank starters, curated and project skills, subagents. Every run reads from here.</p>
+          </div>
+        </div>
+        <div class="conn-down">↓</div>
+        <div class="layer">
+          <div class="layer-num">4</div>
+          <div>
+            <div class="role">The product · new each run</div>
+            <h4>stages/NN_*/output/</h4>
+            <p>This run's artifacts: <code>spec.md</code>, <code>tickets.md</code>, <code>build-report.md</code>, <code>review.md</code>, <code>pr.md</code>, and the <code>check.md</code> verdict beside each.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="folder-group">
+          <h4>Route</h4>
+          <div class="folder-list">
+            <div class="folder-row"><span class="p">AGENTS.md · CLAUDE.md</span><span class="d">router, rules, folder map</span></div>
+            <div class="folder-row"><span class="p">CONTEXT.md</span><span class="d">pipeline + task routing</span></div>
+            <div class="folder-row"><span class="p">setup/</span><span class="d">one-time config: questionnaire, model roles</span></div>
+            <div class="folder-row"><span class="p">docs/</span><span class="d">how it works, runbook, skills, customizing</span></div>
+          </div>
+        </div>
+        <div class="folder-group">
+          <h4>Gate 0 — gate, not a stage</h4>
+          <div class="folder-list">
+            <div class="folder-row"><span class="p">_shared/repo-scan/</span><span class="d">CONTEXT.md · SCAN.md · check.md · graph/ · diagrams/</span></div>
+          </div>
+        </div>
+        <div class="folder-group">
+          <h4>The factory</h4>
+          <div class="folder-list">
+            <div class="folder-row"><span class="p">_shared/</span><span class="d">constraints, glossary, definition-of-done, stack, tracker, verification, principles, adr/</span></div>
+            <div class="folder-row"><span class="p">_templates/</span><span class="d">spec, ticket, check, build-report, review, pr, retro, SCAN, SKILL</span></div>
+            <div class="folder-row"><span class="p">skills/</span><span class="d">36 vendored skills, pinned with licenses</span></div>
+            <div class="folder-row"><span class="p">project-skills/</span><span class="d">your own project-specific skills</span></div>
+            <div class="folder-row"><span class="p">agents/</span><span class="d">subagents: reviewer.md, scout.md</span></div>
+          </div>
+        </div>
+        <div class="folder-group">
+          <h4>The flow</h4>
+          <div class="folder-list">
+            <div class="folder-row"><span class="p">stages/01_define … 05_ship</span><span class="d">each: CONTEXT.md · references/ · output/</span></div>
+            <div class="folder-row"><span class="p">_tools/</span><span class="d">links.py · status.py · check_plan.py · sync-skills.mjs</span></div>
+            <div class="folder-row"><span class="p">.github/workflows/checks.yml</span><span class="d">CI: link check + skill frontmatter check</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SKILLS & AGENTS ─────────────────── -->
+  <section class="panel" id="tab-skills" role="tabpanel" hidden>
+    <h2 class="section-title">One sync command, every agent</h2>
+    <p class="section-sub">Sources live in plain folders in the repo. <code>node _tools/sync-skills.mjs</code> mirrors them into the platform folders each agent already reads. The mirrors are generated and gitignored — edit the sources, never the mirrors.</p>
+
+    <div class="sync-map">
+      <div class="sync-col">
+        <div class="card src">
+          <span class="count">36 skills</span>
+          <h4>skills/</h4>
+          <p>Vendored and pinned in <code>skills-lock.json</code> with licenses + attribution. Curated from mattpocock/skills, addyosmani/agent-skills, superpowers, pstack, diagram-design.</p>
+        </div>
+        <div class="card src">
+          <span class="count">yours</span>
+          <h4>project-skills/</h4>
+          <p>Skills for this project only — e.g. <code>react-component</code>. Start from <code>_templates/SKILL.md</code>. Not locked. Same name as a vendored skill → the project skill wins.</p>
+        </div>
+        <div class="card src">
+          <span class="count">2 agents</span>
+          <h4>agents/</h4>
+          <p><code>reviewer.md</code> — read-only independent reviewer for <code>04_review</code>. <code>scout.md</code> — read-only codebase explorer for <code>01_define</code> / <code>02_plan</code>.</p>
+        </div>
+      </div>
+      <div class="sync-mid">
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="cmd">node _tools/sync-skills.mjs</div>
+        <div class="arrow left" aria-hidden="true">→</div>
+      </div>
+      <div class="sync-col">
+        <div class="card dst">
+          <span class="count">skills</span>
+          <h4>.agents/skills/ · .claude/skills/</h4>
+          <p>36 vendored + your project skills. Linked on disk (or copied with <code>--copy</code> where links are unavailable).</p>
+        </div>
+        <div class="card dst">
+          <span class="count">OpenCode</span>
+          <h4>.opencode/agents/&lt;name&gt;.md</h4>
+          <p><code>mode: subagent</code>; read-only agents get write / edit / bash disabled.</p>
+        </div>
+        <div class="card dst">
+          <span class="count">Claude Code</span>
+          <h4>.claude/agents/&lt;name&gt;.md</h4>
+          <p>Read-only agents get <code>tools: Read, Grep, Glob</code>.</p>
+        </div>
+        <div class="card dst">
+          <span class="count">Codex</span>
+          <h4>.codex/agents/&lt;name&gt;.toml</h4>
+          <p>Plus an idempotent <code>[agents.&lt;name&gt;] config_file = …</code> block in <code>.codex/config.toml</code>.</p>
+        </div>
+      </div>
+    </div>
+
+    <p class="sync-note">Also in the kit: <code>graphify</code> CLI (installed once with <code>uv tool install graphifyy</code>, not vendored) · 15 short principles in <code>_shared/principles/</code> · <code>verify-&lt;app&gt;</code> generated into <code>project-skills/</code> for real-surface proof.</p>
+    <div class="strip-row">
+      <span class="tag-chip"><strong>Vendored, not installed:</strong> poteto-mode, arena, swarm, interrogate, architect</span>
+      <span class="tag-chip"><strong>Auto-discovered</strong> by each skill's <code>description</code></span>
+      <span class="tag-chip"><strong>Named in a stage contract</strong> when a skill is mandatory</span>
+    </div>
+  </section>
+
+  <!-- ── RUN IT ───────────────────────────── -->
+  <section class="panel" id="tab-run" role="tabpanel" hidden>
+    <h2 class="section-title">How to run it</h2>
+    <p class="section-sub">Once per project, then it is just two prompts. After setup you only answer at the two human gates: the spec and the review.</p>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="step">
+          <div class="step-n">1</div>
+          <div>
+            <h4>Once per repo</h4>
+            <p>Sync skills and subagents; install the graph tool; validate links.</p>
+            <div class="cmdline"><code>node _tools/sync-skills.mjs</code><button class="copy" type="button">Copy</button></div>
+            <div class="cmdline"><code>uv tool install graphifyy</code><button class="copy" type="button">Copy</button></div>
+            <div class="cmdline"><code>python -I _tools/links.py</code><button class="copy" type="button">Copy</button></div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-n">2</div>
+          <div>
+            <h4>First time on the repo — Gate 0</h4>
+            <p>Tell your agent this. It scans once: graph, diagrams, <code>SCAN.md</code>, then writes <code>check.md</code>. Until the first line is <code>pass</code>, nothing else may start.</p>
+            <div class="cmdline"><code>Run the Repo Scan Plan gate.</code><button class="copy" type="button">Copy</button></div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-n">3</div>
+          <div>
+            <h4>Do the work</h4>
+            <p>The agent routes through the stages, writes artifacts and checks on disk. It auto-continues after every machine check; it stops for you at <code>01_define</code> (approve the spec) and <code>04_review</code> (approve the review).</p>
+            <div class="cmdline"><code>Run the software factory: &lt;your goal&gt;</code><button class="copy" type="button">Copy</button></div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-n">4</div>
+          <div>
+            <h4>See where things stand — anytime</h4>
+            <p>Status is read from disk: Gate 0 and each stage's <code>output/</code> + <code>check.md</code>.</p>
+            <div class="cmdline"><code>python -I _tools/status.py</code><button class="copy" type="button">Copy</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <table class="gates">
+            <thead><tr><th>Stage</th><th>Gate</th><th>Resolves when</th></tr></thead>
+            <tbody>
+              <tr><td>Gate 0</td><td><span class="pill machine">MACHINE</span></td><td><code>check.md</code> = pass · must precede 01_define</td></tr>
+              <tr><td>01_define</td><td><span class="pill human">HUMAN</span></td><td>a person approves <code>spec.md</code></td></tr>
+              <tr><td>02_plan</td><td><span class="pill machine">MACHINE</span></td><td><code>check_plan.py</code> exits 0 → auto-continue</td></tr>
+              <tr><td>03_build</td><td><span class="pill machine">MACHINE</span></td><td>stack checks + real-surface proof → auto-continue</td></tr>
+              <tr><td>04_review</td><td><span class="pill both">MACHINE + HUMAN</span></td><td>clean findings, then a person approves <code>review.md</code></td></tr>
+              <tr><td>05_ship</td><td><span class="pill machine">MACHINE</span></td><td>PR complete, checks green, retro + hardening done</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="rules">
+          <div class="rule">
+            <div class="n">RULE 1</div>
+            <p><strong>State is files.</strong> <code>stages/NN_*/output/</code> holds the product; the next stage reads only what the previous check passed.</p>
+          </div>
+          <div class="rule">
+            <div class="n">RULE 2</div>
+            <p><strong>Load small.</strong> Each contract lists exact Inputs and a <code>Do NOT load</code> line. The scan and graph replace re-reading the repo.</p>
+          </div>
+          <div class="rule">
+            <div class="n">RULE 3</div>
+            <p><strong>No rescans.</strong> Gate 0 runs once. Later tasks read <code>SCAN.md</code>, query <code>graph/graph.json</code>, open a diagram — and refresh only what changed.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Software Factory · ICM template · <a href="https://github.com/crahman-dev/software-factory">crahman-dev/software-factory</a></span>
+    <span>Deeper reading: <a href="how-it-works.md">how-it-works.md</a> · <a href="runbook.md">runbook.md</a> · <a href="skills.md">skills.md</a></span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STAGES = [
+    {
+      id: "gate0",
+      num: "GATE 0",
+      name: "Repo Scan Plan",
+      short: "Scan once: graph, diagrams, SCAN.md",
+      folder: "_shared/repo-scan/",
+      gate: "machine",
+      gateNote: "A gate, not a stage. While check.md is missing or its first line is not pass, the only legal action is the scan — 01_define cannot start. Pass on check.md unblocks the whole pipeline.",
+      job: "The first time the factory is attached to a repo, build a persistent knowledge graph and readable diagrams, then write SCAN.md so every later agent understands the repo without rescanning.",
+      process: [
+        "Quick metadata read — README, manifests, scripts, top-level tree. Do not crawl the code yet.",
+        "Make sure tools exist: graphify CLI, the diagram-design skill, synced mirrors.",
+        "Build the graph once into _shared/repo-scan/graph/ — graphify extract . --code-only (fully local, no API key).",
+        "Read GRAPH_REPORT.md: hubs, subsystems, surprising connections, EXTRACTED vs INFERRED edges.",
+        "Draw architecture, data-model, key-flows and dependency diagrams with diagram-design; validate each with self_check.py and verify_geometry.py.",
+        "Write SCAN.md — stack, commands, entry points, critical flows, diagram index, graph query cheatsheet.",
+        "Write check.md: pass only when SCAN.md, graph files and validated diagrams all exist."
+      ],
+      inputs: ["target repo root", "_templates/SCAN.md", "_templates/check.md", "skills/diagram-design/"],
+      outputs: ["SCAN.md", "check.md", "graph/graph.json", "graph/graph.html", "graph/GRAPH_REPORT.md", "diagrams/*.html"],
+      skills: ["graphify CLI", "diagram-design"],
+      agent: "none — run by the main agent"
+    },
+    {
+      id: "define",
+      num: "01",
+      name: "01_define",
+      short: "Request → approved spec",
+      folder: "stages/01_define/",
+      gate: "human",
+      gateNote: "HUMAN gate. This stage never self-approves. A person reads spec.md; the agent writes pass only after explicit human approval in the conversation.",
+      job: "Turn one request into an approved, testable spec, and capture any new domain terms or durable decisions it settles.",
+      process: [
+        "Gate 0 check: _shared/repo-scan/check.md must be pass. If the request is empty, ask for it.",
+        "Grill the request with grill-with-docs / grilling, one branch at a time — goal, scope, non-goals, edge cases, vocabulary.",
+        "Update _shared/glossary.md as terms are agreed; add an ADR in _shared/adr/ for each durable decision.",
+        "Write spec.md from _templates/spec.md via to-spec: problem, goal, non-goals, acceptance criteria, affected areas, constraints, risks, verification approach.",
+        "Keep it under two pages; cite the scan or diagram instead of pasting architecture.",
+        "Write check.md first line: fail: awaiting human approval — wait for the person."
+      ],
+      inputs: ["the user's request", "_shared/constraints.md", "_shared/glossary.md", "_shared/definition-of-done.md", "_shared/stack.md", "SCAN.md", "diagrams/architecture.html", "diagrams/key-flows.html", "_templates/spec.md"],
+      outputs: ["output/spec.md", "output/check.md", "updated glossary + ADRs"],
+      skills: ["grill-with-docs", "grilling", "to-spec", "domain-modeling"],
+      agent: "scout — for focused codebase questions"
+    },
+    {
+      id: "plan",
+      num: "02",
+      name: "02_plan",
+      short: "Spec → verifiable tickets",
+      folder: "stages/02_plan/",
+      gate: "machine",
+      gateNote: "MACHINE gate. python -I _tools/check_plan.py verifies AC coverage, required ticket fields and blocking cycles. Exit 0 → pass → auto-continue to 03_build without asking.",
+      job: "Turn the approved spec into small, ordered, verifiable tickets that cover every acceptance criterion.",
+      process: [
+        "Gate check: 01_define/output/check.md first line must be pass.",
+        "Understand impact from SCAN.md, the dependency diagram and targeted graph queries — or dispatch the scout subagent.",
+        "Cut vertical-slice tickets: Covers (ACs), Blocked by, Scope, Verify step (exact command), Done when (observable result).",
+        "Order tickets so every step ends in a verifiable state; include an AC → ticket coverage table.",
+        "Apply foundational-thinking, boundary-discipline and type-system-discipline where they change the split.",
+        "Run python -I _tools/check_plan.py; write check.md pass only if it exits 0 and the tickets are genuinely verifiable.",
+        "On pass, go straight to 03_build."
+      ],
+      inputs: ["01_define/output/spec.md", "01_define/output/check.md", "_shared/constraints.md", "_shared/definition-of-done.md", "_shared/tracker.md", "SCAN.md", "diagrams/dependency.html", "_templates/ticket.md"],
+      outputs: ["output/tickets.md", "output/check.md"],
+      skills: ["to-tickets", "wayfinder", "codebase-design", "planning-and-task-breakdown"],
+      agent: "scout — file-level questions the graph cannot answer"
+    },
+    {
+      id: "build",
+      num: "03",
+      name: "03_build",
+      short: "Tickets → tested code + proof",
+      folder: "stages/03_build/",
+      gate: "machine",
+      gateNote: "MACHINE gate. Every stack command exits 0 and the real-surface proof evidence is present → pass → auto-continue to 04_review. A failed or inconclusive proof is a fail, never a pass.",
+      job: "Implement the planned tickets on a branch, test-first, and prove the change works on the real surface.",
+      process: [
+        "Gate check: 02_plan/output/check.md must be pass.",
+        "Pick exactly one playbook: feature, bug-fix, refactoring, perf-issue, prototype or investigation.",
+        "Isolate on a branch or worktree (using-git-worktrees); never edit main directly. Commit each verifiable unit separately.",
+        "Per ticket in blocked-by order (implement): write the failing test first, watch it fail, make the minimal change pass, rerun, commit.",
+        "Assert observable behavior; never weaken, skip or delete an existing check to get green.",
+        "Run the full stack checks from _shared/stack.md: lint, typecheck, test, build, smoke.",
+        "Prove on the real surface with verify-<app> or the documented equivalent; capture evidence next to the report.",
+        "Write build-report.md + check.md; on pass, go straight to 04_review."
+      ],
+      inputs: ["02_plan/output/tickets.md", "02_plan/output/check.md", "01_define/output/spec.md", "_shared/stack.md", "_shared/constraints.md", "_shared/definition-of-done.md", "_shared/verification.md", "SCAN.md", "diagrams/data-model.html", "one playbook from references/playbooks/", "_templates/build-report.md"],
+      outputs: ["committed code on the branch", "output/build-report.md", "output/check.md", "evidence artifacts"],
+      skills: ["implement", "tdd", "diagnosing-bugs", "using-git-worktrees", "verification-before-completion", "benchmark-checklist"],
+      agent: "scout — route bulk exploration, keep summaries"
+    },
+    {
+      id: "review",
+      num: "04",
+      name: "04_review",
+      short: "Independent review → sign-off",
+      folder: "stages/04_review/",
+      gate: "both",
+      gateNote: "MACHINE, then HUMAN. Machine review must be clean (no critical/high findings). Then a person reads review.md and approves. The agent may write pass only after the human says so.",
+      job: "An independent reviewer checks the change against the spec, the repo's standards and the risk areas, with verified evidence.",
+      process: [
+        "Gate check: 03_build/output/check.md must be pass.",
+        "Dispatch the reviewer subagent in a fresh context — never review your own diff inline. Prefer a different model family when setup/models.md configures one.",
+        "Inspect git diff <base>...HEAD on two axes: Standards (repo conventions) and Spec (faithful implementation).",
+        "Load the risk-area skills the diff actually touches: security-and-hardening, accessibility-engineering, performance-optimization, doubt-driven-development, blast-radius.",
+        "Verify every finding with file:line or command evidence; drop anything you cannot substantiate.",
+        "Write review.md; critical/high finding, missing AC or standards violation → check.md = fail: <summary>, back to 03_build.",
+        "Clean → check.md = fail: awaiting human approval. After explicit human approval, replace the first line with pass."
+      ],
+      inputs: ["03_build/output/build-report.md", "03_build/output/check.md", "01_define/output/spec.md", "02_plan/output/tickets.md", "_shared/constraints.md", "_shared/definition-of-done.md", "_shared/verification.md", "_shared/principles.md (04_review rows)", "SCAN.md", "diagrams/dependency.html", "_templates/review.md"],
+      outputs: ["output/review.md", "output/check.md"],
+      skills: ["code-review", "security-and-hardening", "accessibility-engineering", "performance-optimization", "doubt-driven-development", "blast-radius"],
+      agent: "reviewer — independent, read-only, fresh context"
+    },
+    {
+      id: "ship",
+      num: "05",
+      name: "05_ship",
+      short: "PR with evidence, retro, harden",
+      folder: "stages/05_ship/",
+      gate: "machine",
+      gateNote: "MACHINE gate. PR body complete, checks green on the final head, retro filled and any hardening proven → pass closes the run.",
+      job: "Turn the approved change into a reviewable PR with proof, then capture lessons and harden the factory so the same friction does not repeat.",
+      process: [
+        "Gate check: 04_review/output/check.md must be pass (human approved).",
+        "Write pr.md: smallest visual summary, before/after evidence, checks list, merge risk (door, blast radius, rollback).",
+        "Final verification: rerun stack checks if commits landed after build checks; red → fail and return to 03_build.",
+        "Publish when asked or when the tracker says so: gh pr create --body-file stages/05_ship/output/pr.md.",
+        "Retro: fill retro.md. For repeated mistakes apply correct — fix at the highest enforceable level (architecture → types → lint/CI → test → docs last) and prove it.",
+        "Keep proof and scan honest: maintain-verification-skill if the feature map drifted; redraw only affected diagrams.",
+        "Write check.md: pass closes the run; report branch/PR link, evidence summary and follow-ups."
+      ],
+      inputs: ["04_review/output/review.md", "04_review/output/check.md", "03_build/output/build-report.md", "01_define/output/spec.md", "_shared/definition-of-done.md", "_shared/stack.md", "_shared/verification.md", "_shared/constraints.md", "_shared/principles.md (05_ship rows)", "_templates/pr.md", "_templates/retro.md"],
+      outputs: ["output/pr.md", "output/retro.md", "output/check.md", "optional PR on the git host", "hardening commits in _shared/ or _tools/"],
+      skills: ["pr", "handoff", "retro", "wizard", "ci-cd-and-automation", "shipping-and-launch", "documentation-and-adrs", "correct"],
+      agent: "none — run by the main agent"
+    }
+  ];
+
+  var flowEl = document.getElementById("flow");
+  var detailEl = document.getElementById("detail");
+  var selected = 0;
+
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function pill(gate) {
+    if (gate === "both") return '<span class="pill both">MACHINE + HUMAN</span>';
+    if (gate === "human") return '<span class="pill human">HUMAN</span>';
+    return '<span class="pill machine">MACHINE</span>';
+  }
+
+  function renderFlow() {
+    var html = "";
+    STAGES.forEach(function (s, i) {
+      if (i > 0) html += '<div class="conn" aria-hidden="true">→</div>';
+      html +=
+        '<button type="button" class="stage' + (s.id === "gate0" ? " gate0" : "") + '" data-idx="' + i + '" aria-pressed="' +
+        (i === selected) + '">' +
+        '<span class="stage-top"><span class="num">' + esc(s.num) + '</span>' + pill(s.gate) + '</span>' +
+        '<span class="stage-name">' + esc(s.name) + '</span>' +
+        '<span class="stage-job">' + esc(s.short) + '</span>' +
+        '<span class="stage-folder">' + esc(s.folder) + '</span>' +
+        '</button>';
+    });
+    flowEl.innerHTML = html;
+  }
+
+  function renderDetail() {
+    var s = STAGES[selected];
+    var steps = s.process.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("");
+    var inputs = s.inputs.map(function (p) { return '<span class="chip">' + esc(p) + "</span>"; }).join("");
+    var outputs = s.outputs.map(function (p) { return '<span class="chip out">' + esc(p) + "</span>"; }).join("");
+    var skills = s.skills.map(function (p) { return '<span class="chip">' + esc(p) + "</span>"; }).join("");
+
+    detailEl.innerHTML =
+      '<div class="detail-head"><h2>' + esc(s.name) + '</h2>' + pill(s.gate) +
+        '<span class="path">' + esc(s.folder) + 'CONTEXT.md</span></div>' +
+      '<p class="detail-job">' + esc(s.job) + '</p>' +
+      '<div class="gate-note">' + esc(s.gateNote) + '</div>' +
+      '<div class="detail-grid">' +
+        '<div class="detail-main"><h3>Process</h3><ol class="steps">' + steps + "</ol></div>" +
+        '<aside class="detail-side">' +
+          '<h3>Inputs</h3><div class="chips">' + inputs + "</div>" +
+          '<h3>Outputs</h3><div class="chips">' + outputs + "</div>" +
+          '<h3>Skills</h3><div class="chips">' + skills + "</div>" +
+          '<h3>Subagent</h3><p class="agent-line">' + esc(s.agent) + "</p>" +
+        "</aside>" +
+      "</div>";
+  }
+
+  function select(i) {
+    selected = (i + STAGES.length) % STAGES.length;
+    var btns = flowEl.querySelectorAll(".stage");
+    for (var k = 0; k < btns.length; k++) btns[k].setAttribute("aria-pressed", String(k === selected));
+    renderDetail();
+  }
+
+  flowEl.addEventListener("click", function (e) {
+    var btn = e.target.closest(".stage");
+    if (btn) select(Number(btn.getAttribute("data-idx")));
+  });
+
+  document.addEventListener("keydown", function (e) {
+    var pipelineVisible = !document.getElementById("tab-pipeline").hidden;
+    if (!pipelineVisible) return;
+    var tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    if (e.key === "ArrowRight") { select(selected + 1); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { select(selected - 1); e.preventDefault(); }
+  });
+
+  // tabs (deep-linkable with #layers, #skills, #run)
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  function showTab(name) {
+    if (!document.getElementById("tab-" + name)) return;
+    tabs.forEach(function (t) {
+      t.setAttribute("aria-selected", String(t.getAttribute("data-tab") === name));
+    });
+    document.querySelectorAll(".panel").forEach(function (p) {
+      p.hidden = p.id !== "tab-" + name;
+    });
+  }
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      var name = tab.getAttribute("data-tab");
+      showTab(name);
+      try { history.replaceState(null, "", "#" + name); } catch (err) {}
+      window.scrollTo(0, 0);
+    });
+  });
+  if (location.hash && location.hash.length > 1) showTab(location.hash.slice(1));
+
+  // copy buttons
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".copy");
+    if (!btn) return;
+    var code = btn.parentElement.querySelector("code");
+    if (!code) return;
+    var text = code.textContent;
+    var done = function () {
+      var old = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(function () { btn.textContent = old; }, 1400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else {
+      fallbackCopy(text);
+      done();
+    }
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (err) {}
+    document.body.removeChild(ta);
+  }
+
+  // theme
+  var root = document.documentElement;
+  var themeBtn = document.getElementById("theme");
+  function applyTheme(mode) {
+    if (mode === "dark") {
+      root.setAttribute("data-theme", "dark");
+      themeBtn.textContent = "Light mode";
+    } else {
+      root.removeAttribute("data-theme");
+      themeBtn.textContent = "Dark mode";
+    }
+  }
+  var saved = null;
+  var queryTheme = null;
+  try { queryTheme = new URLSearchParams(location.search).get("theme"); } catch (err) {}
+  try { saved = localStorage.getItem("sf-theme"); } catch (err) {}
+  if (queryTheme === "light" || queryTheme === "dark") applyTheme(queryTheme);
+  else if (saved) applyTheme(saved);
+  else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) applyTheme("dark");
+  themeBtn.addEventListener("click", function () {
+    var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try { localStorage.setItem("sf-theme", next); } catch (err) {}
+  });
+
+  renderFlow();
+  renderDetail();
+})();
+</script>
+</body>
+</html>

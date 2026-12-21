@@ -4,6 +4,8 @@
 
 This factory follows **Interpretable Context Methodology (ICM)**: numbered folders are stages, a `CONTEXT.md` in each folder is the contract, and plain markdown files carry state. A person or agent can open any folder and see what the system is doing, because state lives on disk.
 
+Interactive visual map: open [`factory-map.html`](factory-map.html) in a browser.
+
 Five layers (RinDig/icm-architect):
 
 | Layer | File | Answers |
